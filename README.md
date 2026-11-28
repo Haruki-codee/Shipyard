@@ -2,21 +2,19 @@
 
 A full-stack Kanban board for dev and ops teams. Built with **pure JavaScript, HTML5, CSS3** and a **Flask API**.
 
-![Shipyard board screenshot]
 ## 📸 Screenshots
 
-### Kanban Board
-![Kanban board](docs/sign.png)
+### Sign In
+![Sign in page](docs/sign.png)
 
-### Markdown Editor
-![Markdown editor](docs/mainui.png)
+### Main Board
+![Main board](docs/mainui.png)
 
-### Board Insights
-![Board insights](docs/task.png)
+### Task Details
+![Task details](docs/task.png)
 
-### Dark Mode
-![Dark mode](docs/dashborad.png)
-
+### Dashboard
+![Dashboard](docs/dashborad.png)
 ---
 
 ## ✨ Features
