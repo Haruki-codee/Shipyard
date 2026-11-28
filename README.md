@@ -14,7 +14,7 @@ A full-stack Kanban board for dev and ops teams. Built with **pure JavaScript, H
 ![Task details](docs/task.png)
 
 ### Dashboard
-![Dashboard](docs/dashborad.png)
+![Dashboard](docs/dashboard.png)
 ---
 
 ## ✨ Features
