@@ -1,4 +1,5 @@
 import { renderMarkdown, escapeHtml } from "../utils/markdown.js";
+import { toast } from "../utils/toast.js";
 
 export function openTaskModal(props) {
   const existingOverlay = document.getElementById("task-modal-overlay");
@@ -8,23 +9,30 @@ export function openTaskModal(props) {
   overlay.id = "task-modal-overlay";
   overlay.className = "modal-overlay fade-in";
 
-  let title = props.task.title;
-  let description = props.task.description || "";
-  let assigneeId = props.task.assigneeId;
-  let priority = props.task.priority || "medium";
-  let dueDate = props.task.dueDate || "";
-  let labels = props.task.labels || "";
+  const isNew = Boolean(props.isNew || !props.task?.id);
+  const taskData = props.task || {};
+
+  let title = taskData.title || "";
+  let description = taskData.description || "";
+  let assigneeId = taskData.assigneeId ?? null;
+  let priority = taskData.priority || "medium";
+  let dueDate = taskData.dueDate || "";
+  let labels = taskData.labels || "";
   let activeTab = "split";
+  let isSaving = false;
 
   const renderModal = () => {
     const isMobile = window.innerWidth < 768;
     const currentTab = isMobile && activeTab === "split" ? "write" : activeTab;
+    const badgeLabel = isNew
+      ? `NEW TASK${props.columnTitle ? ` · ${escapeHtml(props.columnTitle)}` : ""}`
+      : `TASK #${taskData.id}`;
 
     overlay.innerHTML = `
       <div class="modal-card scale-in" id="modal-card">
         <div class="modal-top">
           <div class="modal-meta-tag">
-            <span class="task-number">TASK #${props.task.id}</span>
+            <span class="task-number">${badgeLabel}</span>
           </div>
           <button type="button" class="modal-close-btn" id="modal-close-btn" aria-label="Close modal">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -122,7 +130,7 @@ export function openTaskModal(props) {
         <div class="modal-footer">
           <div class="modal-footer-left">
             ${
-              props.canEdit
+              props.canEdit && !isNew
                 ? `
               <button type="button" class="btn btn-danger-outline" id="delete-task-btn">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
@@ -138,7 +146,7 @@ export function openTaskModal(props) {
               props.canEdit
                 ? `
               <button type="button" class="btn btn-primary" id="save-task-btn">
-                <span>Save Changes</span>
+                <span>${isNew ? "Create Task" : "Save Changes"}</span>
                 <kbd class="kbd-hint">Ctrl+Enter</kbd>
               </button>
             `
@@ -172,21 +180,33 @@ export function openTaskModal(props) {
     if (labelsEl) labels = labelsEl.value;
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    if (isSaving) return;
     syncStateFromInputs();
     if (!title.trim()) {
-      alert("Task title cannot be empty");
+      toast.error("Task title cannot be empty");
+      overlay.querySelector("#task-title-input")?.focus();
       return;
     }
-    props.onSave({
-      title: title.trim(),
-      description,
-      assigneeId,
-      priority,
-      dueDate: dueDate || null,
-      labels: labels.trim(),
-    });
-    closeModal();
+
+    isSaving = true;
+    const saveBtn = overlay.querySelector("#save-task-btn");
+    if (saveBtn) saveBtn.disabled = true;
+
+    try {
+      await props.onSave({
+        title: title.trim(),
+        description,
+        assigneeId,
+        priority,
+        dueDate: dueDate || null,
+        labels: labels.trim(),
+      });
+      closeModal();
+    } catch {
+      isSaving = false;
+      if (saveBtn) saveBtn.disabled = false;
+    }
   };
 
   const closeModal = () => {

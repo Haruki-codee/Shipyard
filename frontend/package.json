@@ -1,6 +1,0 @@
-{
-  "name": "shipyard-kanban",
-  "private": true,
-  "version": "1.0.0",
-  "description": "Shipyard - Pure JS, HTML, and CSS Kanban Board with Flask API"
-}

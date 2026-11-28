@@ -34,25 +34,6 @@ export function renderBoardView(container, props) {
             </div>
 
             <div class="column-tasks" id="tasks-col-${col.id}" data-col-id="${col.id}"></div>
-
-            ${
-              canEdit
-                ? `
-              <div class="column-composer hidden" id="composer-col-${col.id}">
-                <textarea
-                  class="composer-input"
-                  id="composer-input-${col.id}"
-                  placeholder="What needs to be done? (Enter to add, Esc to cancel)"
-                  rows="2"
-                ></textarea>
-                <div class="composer-actions">
-                  <button type="button" class="btn btn-sm btn-primary add-task-submit-btn" data-col-id="${col.id}">Add Task</button>
-                  <button type="button" class="btn btn-sm btn-ghost composer-cancel-btn" data-col-id="${col.id}">Cancel</button>
-                </div>
-              </div>
-            `
-                : ""
-            }
           </div>
         `)
           .join("")}
@@ -92,6 +73,7 @@ export function renderBoardView(container, props) {
                 props.onBoardChange();
               } catch (err) {
                 toast.error(err.message);
+                throw err;
               }
             },
             onDelete: async () => {
@@ -226,49 +208,37 @@ export function renderBoardView(container, props) {
     });
   }
 
-  // Quick Add Task event handlers
+  // Quick Add Task event handlers — open full task modal directly
   if (canEdit) {
     props.board.columns.forEach((col) => {
       const quickAddBtn = container.querySelector(`.column-quick-add-btn[data-col-id="${col.id}"]`);
-      const composer = container.querySelector(`#composer-col-${col.id}`);
-      const input = container.querySelector(`#composer-input-${col.id}`);
-      const submitBtn = container.querySelector(`.add-task-submit-btn[data-col-id="${col.id}"]`);
-      const cancelBtn = container.querySelector(`.composer-cancel-btn[data-col-id="${col.id}"]`);
 
-      const openComposer = () => {
-        composer?.classList.remove("hidden");
-        input?.focus();
-      };
-
-      const closeComposer = () => {
-        composer?.classList.add("hidden");
-        if (input) input.value = "";
-      };
-
-      const submitTask = async () => {
-        const title = input?.value.trim();
-        if (!title) return;
-        try {
-          await api.addTask(col.id, title);
-          toast.success("Task created");
-          closeComposer();
-          props.onBoardChange();
-        } catch (err) {
-          toast.error("Failed to add task: " + err.message);
-        }
-      };
-
-      quickAddBtn?.addEventListener("click", openComposer);
-      cancelBtn?.addEventListener("click", closeComposer);
-      submitBtn?.addEventListener("click", submitTask);
-
-      input?.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" && !e.shiftKey) {
-          e.preventDefault();
-          submitTask();
-        } else if (e.key === "Escape") {
-          closeComposer();
-        }
+      quickAddBtn?.addEventListener("click", () => {
+        openTaskModal({
+          isNew: true,
+          columnTitle: col.title,
+          task: {
+            title: "",
+            description: "",
+            assigneeId: null,
+            priority: "medium",
+            dueDate: "",
+            labels: "",
+          },
+          users: props.users,
+          canEdit,
+          onSave: async (payload) => {
+            try {
+              await api.addTask(col.id, payload);
+              toast.success("Task created");
+              props.onBoardChange();
+            } catch (err) {
+              toast.error("Failed to add task: " + err.message);
+              throw err;
+            }
+          },
+          onClose: () => {},
+        });
       });
     });
   }

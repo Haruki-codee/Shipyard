@@ -93,7 +93,8 @@ export const api = {
   boards: () => req("/boards"),
   createBoard: (name) => req("/boards", "POST", { name }),
   board: (id) => req(`/boards/${id}`),
-  addTask: (colId, title) => req(`/columns/${colId}/tasks`, "POST", { title }),
+  addTask: (colId, payload) =>
+    req(`/columns/${colId}/tasks`, "POST", typeof payload === "string" ? { title: payload } : payload),
   updateTask: (id, patch) => req(`/tasks/${id}`, "PATCH", patch),
   deleteTask: (id) => req(`/tasks/${id}`, "DELETE"),
   moveTask: (id, columnId, index) => req(`/tasks/${id}/move`, "POST", { columnId, index }),

@@ -202,8 +202,18 @@ def get_board(bid):
 @jwt_required()
 def create_task(cid):
     need(board_of(cid), "editor")
+    d = request.json or {}
     n = Task.query.filter_by(column_id=cid).count()
-    t = Task(column_id=cid, title=request.json["title"], position=n)
+    t = Task(
+        column_id=cid,
+        title=d["title"],
+        description=d.get("description", ""),
+        assignee_id=d.get("assigneeId"),
+        priority=d.get("priority") or "medium",
+        due_date=date.fromisoformat(d["dueDate"]) if d.get("dueDate") else None,
+        labels=d.get("labels", ""),
+        position=n,
+    )
     db.session.add(t)
     log(board_of(cid), "task.create", t.title)
     db.session.commit()
